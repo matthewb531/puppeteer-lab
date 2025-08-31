@@ -1,0 +1,22 @@
+# Environment files
+.env
+
+# Auth profiles (persisted browser sessions)
+.auth/
+.auth-firefox/
+
+# Output data
+output/*.csv
+output/**/*.csv
+
+# Logs
+logs/
+*.log
+
+# Dependencies / build artifacts
+node_modules/
+dist/
+coverage/
+
+# macOS metadata
+.DS_Store
