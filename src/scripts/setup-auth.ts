@@ -70,35 +70,43 @@ async function main() {
     const timeoutMs = 2 * 60 * 1000; // 2 minutes
     console.log('Waiting for Contacts to load (auto-closes on success, 2 min timeout)...');
 
-    // Consider success if Contacts UI appears, or URL host/title indicates Contacts
-    await Promise.race([
-      page.waitForSelector('[aria-label="Contacts"]', { timeout: timeoutMs }).catch(() => null),
-      page.waitForFunction(() => document.title.toLowerCase().includes('contacts'), { timeout: timeoutMs }).catch(() => null),
-      // Also consider login page as progress but continue waiting for Contacts
-      (async () => {
-        await page.waitForSelector('#identifierId, form[action*="ServiceLogin"], form[action*="signin"]', { timeout: timeoutMs }).catch(() => null);
-      })(),
-    ]);
+    const deadline = Date.now() + timeoutMs;
+    let lastLoginHintShown = 0;
+    while (Date.now() < deadline) {
+      const titleLooksRight = await page
+        .title()
+        .then(t => t.toLowerCase().includes('contacts'))
+        .catch(() => false);
 
-    const titleLooksRight = await page.title().then(t => t.toLowerCase().includes('contacts')).catch(() => false);
-    const contactsVisible = await page.$('[aria-label="Contacts"]');
-    const onContactsDomain = (() => {
-      try {
-        const current = new URL(page.url());
-        const target = new URL(appConfig.contactsUrl);
-        return (
-          current.hostname === target.hostname ||
-          current.hostname.endsWith(`.${target.hostname}`)
-        );
-      } catch {
-        return false;
+      const contactsVisible = await page.$('[aria-label="Contacts"], [aria-label="Create contact"], .zYQnTe');
+
+      const onContactsDomain = (() => {
+        try {
+          const current = new URL(page.url());
+          const target = new URL(appConfig.contactsUrl);
+          return (
+            current.hostname === target.hostname ||
+            current.hostname.endsWith(`.${target.hostname}`)
+          );
+        } catch {
+          return false;
+        }
+      })();
+
+      const loginForm = await page.$('#identifierId, form[action*="ServiceLogin"], form[action*="signin"]');
+      if (loginForm && Date.now() - lastLoginHintShown > 5000) {
+        console.log('- Login page detected. Complete sign-in/MFA to continue...');
+        lastLoginHintShown = Date.now();
       }
-    })();
-    if (onContactsDomain || titleLooksRight || !!contactsVisible) {
-      console.log('\n✅ Contacts detected. Your session is saved. Closing browser...');
-      await browser.close();
-      console.log('Browser closed. You can now run `npm start`.');
-      return;
+
+      if (onContactsDomain && (titleLooksRight || !!contactsVisible)) {
+        console.log('\n✅ Contacts detected. Your session is saved. Closing browser...');
+        await browser.close();
+        console.log('Browser closed. You can now run `npm start`.');
+        return;
+      }
+
+      await page.waitForTimeout(750);
     }
 
     console.warn('\n⏱️ Timed out waiting for Contacts. The window will remain open. Complete sign-in and rerun if needed.');
