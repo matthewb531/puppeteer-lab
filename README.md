@@ -1,4 +1,4 @@
-# puppeteer-lab (ai sandbox)
+# puppeteer-lab (ai experiment)
 
 This is an learning experiment, to explore and exclusively use built-in code editor AI features to achieve a webdriver goal using front-end libraries I'm currently not familiar with (namely Puppeteer, TypeScript). 
 
