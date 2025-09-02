@@ -82,7 +82,19 @@ async function main() {
 
     const titleLooksRight = await page.title().then(t => t.toLowerCase().includes('contacts')).catch(() => false);
     const contactsVisible = await page.$('[aria-label="Contacts"]');
-    if (onContactsDomain || titleLooksRight || contactsVisible) {
+    const onContactsDomain = (() => {
+      try {
+        const current = new URL(page.url());
+        const target = new URL(appConfig.contactsUrl);
+        return (
+          current.hostname === target.hostname ||
+          current.hostname.endsWith(`.${target.hostname}`)
+        );
+      } catch {
+        return false;
+      }
+    })();
+    if (onContactsDomain || titleLooksRight || !!contactsVisible) {
       console.log('\n✅ Contacts detected. Your session is saved. Closing browser...');
       await browser.close();
       console.log('Browser closed. You can now run `npm start`.');
